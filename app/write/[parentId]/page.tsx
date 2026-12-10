@@ -42,7 +42,7 @@ export default async function WritePage({ params }: { params: Promise<{ parentId
       </div>
 
       {!hasFeature(ent, "write_lines") ? (
-        <Locked feature="Writing lines" />
+        <Locked feature="Writing lines" suspension={viewer?.profile.suspension} />
       ) : parent.status !== "published" ? (
         <p className="text-sm text-faint">This line is still waiting for approval, so it can&apos;t be continued yet.</p>
       ) : parent.is_complete ? (

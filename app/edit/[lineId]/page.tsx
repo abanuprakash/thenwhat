@@ -31,7 +31,7 @@ export default async function EditPage({ params }: { params: Promise<{ lineId: s
         change shows once it&apos;s approved; until then readers see the current text.
       </p>
       {!hasFeature(ent, "edit_lines") ? (
-        <Locked feature="Editing lines" />
+        <Locked feature="Editing lines" suspension={viewer?.profile.suspension} />
       ) : line.children > 0 ? (
         <p className="panel px-5 py-4 text-sm text-muted">Someone has already continued this line, so it can&apos;t be changed.</p>
       ) : (

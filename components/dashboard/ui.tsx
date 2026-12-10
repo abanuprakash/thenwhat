@@ -36,6 +36,16 @@ export function StatusPill({ status }: { status: RequestStatus | StoryStatus }) 
   );
 }
 
+/** Shown beside a suspended person in the dashboard. */
+export function SuspendedPill({ until }: { until?: string | null }) {
+  const end = until ? new Date(until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
+  return (
+    <span className="inline-block rounded-full bg-[#F4E1DC] px-2 py-[2px] text-[10px] font-semibold uppercase tracking-[.03em] text-[#7A2E1C]">
+      Suspended{end && <span className="normal-case tracking-normal"> until {end}</span>}
+    </span>
+  );
+}
+
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">

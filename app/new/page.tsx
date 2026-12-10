@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewStoryForm } from "@/components/NewStoryForm";
 import { getSettings } from "@/lib/dashboard-queries";
-import { getEntitlements, hasFeature } from "@/lib/queries";
+import { getEntitlements, getViewer, hasFeature } from "@/lib/queries";
 import { Locked } from "@/components/Locked";
 import { PageTour } from "@/components/Tour";
 
 export const metadata: Metadata = { title: "Start a story" };
 
 export default async function NewStoryPage() {
-  const [settings, ent] = await Promise.all([getSettings(), getEntitlements()]);
+  const [settings, ent, viewer] = await Promise.all([getSettings(), getEntitlements(), getViewer()]);
   const quota = ent?.features.start_stories?.quota ?? null;
   const left = quota === null ? null : Math.max(quota - (ent?.stories_started ?? 0), 0);
   const b = settings.max_branches_per_line;
@@ -33,7 +33,7 @@ export default async function NewStoryPage() {
       )}
       {b === null && d === null && <div className="mb-6" />}
       {!hasFeature(ent, "start_stories") ? (
-        <Locked feature="Starting stories" />
+        <Locked feature="Starting stories" suspension={viewer?.profile.suspension} />
       ) : left === 0 ? (
         <Locked feature={`More than ${quota} stories`} />
       ) : (

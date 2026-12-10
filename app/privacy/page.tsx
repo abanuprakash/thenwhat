@@ -18,7 +18,7 @@ export default function PrivacyPage() {
     >
       <InShort>
         <Short>We know what you give us: your email and name from signing in, your profile, and what you write, vote on and follow.</Short>
-        <Short>Your lines and profile are public. Your email, votes and follows are not.</Short>
+        <Short>Your lines and profile are public. Your email, votes and follows are not; only the people who run the site can see your email.</Short>
         <Short>No ads, no selling data, no tracking you around the web. Our analytics count page views without cookies.</Short>
         <Short>A few companies help us run the site: Supabase, Vercel, Google, and Cloudflare if bot checks are on.</Short>
         <Short>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             photos are resized and stored as images; nothing else is read from them.
           </p>
           <p>
-            Your email is never shown to anyone else. Signing in sets a few cookies that keep you signed in; they can&apos;t be read
+            Your email is never shown to other readers or writers. The few people who run Then What can see it when they look after an account (for example, to sort out a problem or a report), and each time they open it, that's written in our activity log. Signing in sets a few cookies that keep you signed in; they can&apos;t be read
             by scripts in the page, and they&apos;re the only cookies we use.
           </p>
         </Chapter>

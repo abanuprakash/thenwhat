@@ -48,6 +48,7 @@ The whole database (tables, triggers, security rules and functions) lives in ten
 9. Then `20261113000003_query_tuning.sql`. Faster access rules, new indexes and a stored trending score. It turns on **pg_cron** to refresh trending every 5 minutes; if it prints "pg_cron not available", enable pg_cron under **Database → Extensions** and run the last block of that file again.
 10. Then `20261113000004_live_updates_per_page.sql`. Open reading pages only reload when something they show changes.
 11. Then `20261113000005_tours.sql`. Remembers which guided tours each person has seen.
+12. Then `20261210000001_user_admin.sql`. Adds the admin's page for each person (Dashboard → Users → a handle) and suspending accounts.
 
 Run them in that order. Each one builds on the one before.
 

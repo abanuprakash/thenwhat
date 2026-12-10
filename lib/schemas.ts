@@ -131,6 +131,25 @@ export const userPlanSchema = z.object({
   ),
 });
 
+/** Suspending someone. "date" uses `until` (a day, ended at 23:59 India time). */
+export const suspendSchema = z
+  .object({
+    handle: handleSchema,
+    reason: text(300, { min: 3, multiline: false, message: "Say why in a few words. They'll see it." }),
+    length: z.enum(["1", "7", "30", "forever", "date"], { message: "Pick how long." }),
+    until: z.preprocess(
+      (v) => (v === "" || v == null ? null : v),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.").nullable(),
+    ),
+    hideLines: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+  })
+  .refine((v) => v.length !== "date" || v.until !== null, { message: "Pick a date.", path: ["until"] });
+
+export const unsuspendSchema = z.object({
+  handle: handleSchema,
+  restoreLines: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+});
+
 /** A seen-tour key: "<tour>@<role>" (see lib/tours.ts). The database checks the same shape. */
 export const tourKeySchema = z
   .string()

@@ -187,7 +187,7 @@ export function GuideBody() {
           [<>Stories</>, <>Authors (their own), admins</>, <>Search and filter stories; see lines, longest path and branch use; pause a story (<em>make inactive</em>, with a reason) or reopen it; set its own limits and whether it holds lines for approval.</>],
           [<>Activity</>, <>Authors (their stories), admins</>, <>A log of everything that happened: lines approved or hidden, limits changed, roles changed, invites sent. Filter by kind.</>],
           [<>Invites</>, <>Authors, admins</>, <>Create invite links, copy them, and see who joined.</>],
-          [<>Users</>, <>Admins</>, <>Find people by handle; change their role (reader, author, admin) and plan, with an optional end date. A table explains what each role can do.</>],
+          [<>Users</>, <>Admins</>, <>Find people by handle and open anyone&apos;s page: their account (email, how they sign in, when they joined and last signed in), recent sign-ins, lines, invites, reports and activity. Change their role (reader, author, admin) and plan, with an optional end date. Suspend someone for a while or until you lift it: they can still read, but can&apos;t write, vote, follow, report, invite or change their profile, and they see a notice with your reason. You can also hide their lines, and bring them back when you lift it.</>],
           [<>Plans</>, <>Admins</>, <>Edit each plan&apos;s name, price, description, features and quotas, and whether it shows on the Pricing page.</>],
           [<>Reports</>, <>Admins</>, <>Lines readers reported, with the reason; hide the line or keep it.</>],
           [<>Settings</>, <>Admins</>, <>Site rules: branches per line, lines per path, lines per author per hour, invite slots per author, whether new lines need approval. Live updates: on or off, and how often stories check.</>],
@@ -230,7 +230,7 @@ export function GuideBody() {
       <Chapter n={12} id="safety" title="Safety, security and privacy" line="Behind every story, someone quietly checks the doors are locked.">
         <p>You don&apos;t need to know how it works, only that it&apos;s built to protect readers and writers.</p>
         <GuideTable head={["What", "How it protects you"]} rows={[
-          [<>Your private details</>, <>Your email is never shown to anyone. Votes and follows are private; others only see totals.</>],
+          [<>Your private details</>, <>Your email is never shown to other people on the site; only admins can see it, and each look is logged. Votes and follows are private; others only see totals.</>],
           [<>Who can do what</>, <>Every rule (roles, plans, limits, approvals, quotas) is checked by the database itself, not just by the page, so it can&apos;t be skipped.</>],
           [<>Sign-in</>, <>Google sign-in, an optional email link, and an optional Cloudflare bot check. Sign-in cookies can&apos;t be read by scripts on the page.</>],
           [<>Input</>, <>Everything you type is cleaned and checked for length and format before it&apos;s saved.</>],

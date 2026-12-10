@@ -10,6 +10,17 @@ export type Release = { date: string; title: string; art: ArtName; line: string;
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-10",
+    title: "Looking after the room",
+    art: "shield",
+    line: "Most guests are kind. For the rare one who isn't, the house can now ask them to sit out for a while.",
+    changes: [
+      "Admins can open a page for each person, with their account, recent sign-ins, lines, invites, reports and activity.",
+      "Admins can suspend an account for a set time or until they lift it. A suspended person can still read, sees a notice saying why, and can't write, vote, follow, report or invite until it ends.",
+      "Our privacy policy now says that admins can see your email to look after accounts, and that every look is logged.",
+    ],
+  },
+  {
     date: "2026-11-13",
     title: "A guide for every page",
     art: "compass",

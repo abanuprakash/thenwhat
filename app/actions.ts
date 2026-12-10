@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { canWrite, getEntitlements, getViewer, hasFeature } from "@/lib/queries";
+import { blockReason, canWrite, getEntitlements, getViewer } from "@/lib/queries";
 import {
   createStorySchema,
   editLineSchema,
@@ -22,8 +22,6 @@ import type { VoteValue } from "@/lib/types";
  * a rate limit, and then calls the database, which checks the same rules again.
  */
 
-const PLAN_MESSAGE = "That isn't part of your plan. See Pricing to upgrade.";
-
 // ── Voting ──────────────────────────────────────────────────────────────
 
 /** Toggle a vote: same direction again removes it, the other direction flips it. */
@@ -32,7 +30,10 @@ export async function vote(lineId: string, value: VoteValue): Promise<{ error?: 
   if (!parsed.success) return { error: "Invalid vote." };
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in to vote." };
-  if (!hasFeature(await getEntitlements(), "vote")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "vote");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("votePerUser", viewer.id))) return { error: TOO_MANY };
 
   const supabase = await createClient();
@@ -62,7 +63,10 @@ export async function toggleFollow(storyId: string, follow: boolean): Promise<{ 
   if (!uuid.safeParse(storyId).success || typeof follow !== "boolean") return { error: "Invalid request." };
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in to follow stories." };
-  if (!hasFeature(await getEntitlements(), "follow")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "follow");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("followPerUser", viewer.id))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { error } = follow
@@ -82,7 +86,10 @@ export async function writeLine(_: FormState, formData: FormData): Promise<FormS
   const viewer = await requireViewer(`/write/${parsed.data.parentId}`);
   if (looksLikeBot(formData)) return { error: "Please try again." };
   if (!canWrite(viewer)) return { error: "Only verified authors can write lines. Ask an author for an invite." };
-  if (!hasFeature(await getEntitlements(), "write_lines")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "write_lines");
+    if (blocked) return { error: blocked };
+  }
 
   const supabase = await createClient();
   const [{ data: recent }, { data: perHour }] = await Promise.all([
@@ -124,7 +131,10 @@ export async function editLine(_: FormState, formData: FormData): Promise<FormSt
   if (!parsed.success) return fieldErrors(parsed.error);
   const viewer = await requireViewer(`/edit/${parsed.data.lineId}`);
   if (looksLikeBot(formData)) return { error: "Please try again." };
-  if (!hasFeature(await getEntitlements(), "edit_lines")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "edit_lines");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("profilePerUser", `edit:${viewer.id}`))) return { error: TOO_MANY };
 
   const supabase = await createClient();
@@ -153,7 +163,10 @@ export async function createStory(_: FormState, formData: FormData): Promise<For
   const viewer = await requireViewer("/new");
   if (looksLikeBot(formData)) return { error: "Please try again." };
   if (!canWrite(viewer)) return { error: "Only verified authors can start stories." };
-  if (!hasFeature(await getEntitlements(), "start_stories")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "start_stories");
+    if (blocked) return { error: blocked };
+  }
 
   const supabase = await createClient();
   const { data: slug, error } = await supabase.rpc("create_story", {
@@ -183,7 +196,10 @@ export async function reportLine(lineId: string, reason: string): Promise<{ erro
   if (!parsed.success) return { error: "Invalid report." };
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in to report a line." };
-  if (!hasFeature(await getEntitlements(), "report")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "report");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("reportPerUser", viewer.id))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { error } = await supabase
@@ -198,7 +214,10 @@ export async function reportLine(lineId: string, reason: string): Promise<{ erro
 export async function createInvite(): Promise<{ token?: string; error?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in first." };
-  if (!hasFeature(await getEntitlements(), "invite")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "invite");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("invitePerUser", viewer.id))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_invite");
@@ -240,7 +259,10 @@ export async function requestLimitIncrease(_: FormState, formData: FormData): Pr
   const viewer = await getViewer();
   if (!viewer || !canWrite(viewer)) return { error: "Only verified authors can ask for more room." };
   if (looksLikeBot(formData)) return { error: "Please try again." };
-  if (!hasFeature(await getEntitlements(), "request_more")) return { error: PLAN_MESSAGE };
+  {
+    const blocked = blockReason(viewer, await getEntitlements(), "request_more");
+    if (blocked) return { error: blocked };
+  }
   if (!(await limit("requestPerUser", viewer.id))) return { error: TOO_MANY };
 
   const supabase = await createClient();
