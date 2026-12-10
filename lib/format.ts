@@ -29,3 +29,8 @@ export function timeAgo(iso: string): string {
 export function netVotes(up: number, down: number): number {
   return up - down;
 }
+
+/** Tomorrow's date as YYYY-MM-DD (the earliest end date a form should offer). */
+export function tomorrowDate(): string {
+  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+}

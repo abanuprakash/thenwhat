@@ -79,6 +79,23 @@ export function describeActivity(a: ActivityRow): { text: string; href: string |
       return { text: `${actor} created an invite link`, href: null };
     case "invite.accepted":
       return { text: `${actor} accepted ${who(a.subject)}'s invite and became an author`, href: a.actor ? `/u/${a.actor.handle}` : null };
+    case "user.suspended": {
+      const until = typeof d.until === "string" ? ` until ${new Date(d.until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : "";
+      const hid = Number(d.lines_hidden ?? 0);
+      return {
+        text: `${actor} suspended ${who(a.subject)}${until}${d.reason ? `: ${d.reason}` : ""}${hid ? ` (${hid} ${hid === 1 ? "line" : "lines"} hidden)` : ""}`,
+        href: a.subject ? `/dashboard/users/${a.subject.handle}` : null,
+      };
+    }
+    case "user.unsuspended": {
+      const back = Number(d.lines_restored ?? 0);
+      return {
+        text: `${actor} lifted ${who(a.subject)}'s suspension${back ? ` (${back} ${back === 1 ? "line" : "lines"} back)` : ""}`,
+        href: a.subject ? `/dashboard/users/${a.subject.handle}` : null,
+      };
+    }
+    case "user.viewed":
+      return { text: `${actor} opened ${who(a.subject)}'s account details`, href: a.subject ? `/dashboard/users/${a.subject.handle}` : null };
     case "settings.changed":
       return { text: `${actor} changed the site rules`, href: "/dashboard/settings" };
     default:

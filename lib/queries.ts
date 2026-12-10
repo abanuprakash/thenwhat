@@ -2,7 +2,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { VIEWER_HEADER, decodeViewer } from "@/lib/viewer-header";
 import { createClient } from "@/lib/supabase/server";
-import { PROFILE_COLUMNS, VIEWER_PROFILE_COLUMNS, type Entitlements, type FeedStory, type Line, type LineWithAuthor, type Plan, type Profile, type Story, type VoteValue } from "@/lib/types";
+import { PROFILE_COLUMNS, type Entitlements, type FeedStory, type Line, type LineWithAuthor, type Plan, type Profile, type Story, type Suspension, type VoteValue } from "@/lib/types";
 
 export const BRANCH_PAGE = 5;
 
@@ -23,7 +23,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: profile } = await supabase.from("profiles").select(VIEWER_PROFILE_COLUMNS).eq("id", user.id).single();
+  const { data: profile } = await supabase.rpc("my_profile");
   if (!profile) return null;
   return { id: user.id, email: user.email ?? null, profile: profile as Profile };
 });
@@ -56,6 +56,25 @@ export const getEntitlements = cache(async (): Promise<Entitlements | null> => {
 
 export function hasFeature(ent: Entitlements | null, feature: string): boolean {
   return Boolean(ent?.features?.[feature]?.enabled);
+}
+
+export const PLAN_MESSAGE = "That isn't part of your plan. See Pricing to upgrade.";
+
+/** What a suspended person is told when they try to do something. */
+export function suspensionMessage(s: Suspension): string {
+  const until = s.until
+    ? `until ${new Date(s.until).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}`
+    : "for now";
+  return `Your account is suspended ${until}, so you can read but not do that. Reason: ${s.reason}`;
+}
+
+/**
+ * Why the person can't use a feature right now, or null if they can. A suspension comes first
+ * (every feature is off while it lasts, and "upgrade your plan" would be the wrong advice).
+ */
+export function blockReason(viewer: Viewer, ent: Entitlements | null, feature: string): string | null {
+  if (viewer?.profile.suspension) return suspensionMessage(viewer.profile.suspension);
+  return hasFeature(ent, feature) ? null : PLAN_MESSAGE;
 }
 
 export async function getPlans(includeInactive = false): Promise<Plan[]> {

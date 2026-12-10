@@ -3,7 +3,7 @@ import { IntentLink } from "@/components/IntentLink";
 import { getPlans, requireAdmin } from "@/lib/queries";
 import { UserPlanForm } from "@/components/dashboard/UserPlanForm";
 import { cleanSearch, getDashboardUsers, pageFrom, PAGE_SIZE } from "@/lib/dashboard-queries";
-import { Empty, FilterBar, Pagination, SearchField, SectionTitle, SelectField } from "@/components/dashboard/ui";
+import { Empty, FilterBar, Pagination, SearchField, SectionTitle, SelectField, SuspendedPill } from "@/components/dashboard/ui";
 import { RoleSelect } from "@/components/dashboard/RoleSelect";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/format";
@@ -42,7 +42,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const viewer = await requireAdmin();
   const q = cleanSearch(sp.q).toLowerCase();
-  const role = ["reader", "author", "admin"].includes(sp.role ?? "") ? (sp.role as Role) : "all";
+  const role = ["reader", "author", "admin", "suspended"].includes(sp.role ?? "") ? (sp.role as Role | "suspended") : "all";
   const page = pageFrom(sp.page);
   const [{ rows, total }, plans] = await Promise.all([getDashboardUsers({ q, role, page }), getPlans(true)]);
   const planOptions = plans.map((p) => ({ id: p.id, name: p.name }));
@@ -62,6 +62,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               { value: "reader", label: "Readers" },
               { value: "author", label: "Verified authors" },
               { value: "admin", label: "Admins" },
+              { value: "suspended", label: "Suspended" },
             ]}
           />
         </FilterBar>
@@ -76,9 +77,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <div className="mb-2 flex items-center gap-3">
                     <Avatar url={u.avatar_url} handle={u.handle} size={36} />
                     <div className="min-w-0">
-                      <IntentLink href={`/u/${u.handle}`} className="block truncate text-sm font-semibold text-ink hover:text-gold">
+                      <IntentLink href={`/dashboard/users/${u.handle}`} className="block truncate text-sm font-semibold text-ink hover:text-gold">
                         @{u.handle}
                       </IntentLink>
+                      {u.suspended && <SuspendedPill until={u.suspended_until} />}
                       <span className="text-xs text-faint">
                         joined {timeAgo(u.created_at)}
                         {u.invited_by_handle && <> · invited by @{u.invited_by_handle}</>}
@@ -115,9 +117,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                         <div className="flex items-center gap-3">
                           <Avatar url={u.avatar_url} handle={u.handle} size={32} />
                           <div>
-                            <IntentLink href={`/u/${u.handle}`} className="font-semibold text-ink hover:text-gold">
+                            <IntentLink href={`/dashboard/users/${u.handle}`} className="font-semibold text-ink hover:text-gold">
                               @{u.handle}
                             </IntentLink>
+                            {u.suspended && (
+                              <>
+                                {" "}
+                                <SuspendedPill until={u.suspended_until} />
+                              </>
+                            )}
                             <div className="text-xs text-faint">
                               {u.display_name && u.display_name !== u.handle && <>{u.display_name} · </>}
                               joined {timeAgo(u.created_at)}

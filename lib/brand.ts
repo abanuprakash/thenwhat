@@ -49,5 +49,5 @@ export const OPERATOR = {
    */
   contactEmail: "",
   /** Shown as "Last updated" on Privacy and Terms. Change it whenever either page changes. */
-  legalUpdated: "13 November 2026",
+  legalUpdated: "10 December 2026",
 };

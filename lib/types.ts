@@ -15,12 +15,15 @@ export type Profile = {
   onboarded: boolean;
   /** Tours this person has seen ("reading@author"). Only loaded for the signed-in person. */
   tours_seen?: string[];
+  /** Only for the signed-in person, and only while suspended (from my_profile()). */
+  suspension?: Suspension | null;
 };
+
+export type Suspension = { since: string; until: string | null; reason: string };
 
 /** Profile columns ordinary users may read (plan details are private). */
 export const PROFILE_COLUMNS = "id, handle, display_name, bio, avatar_url, role, invited_by, created_at, onboarded";
 /** Your own profile: the public columns plus the tours you've seen (signed-in only). */
-export const VIEWER_PROFILE_COLUMNS = `${PROFILE_COLUMNS}, tours_seen`;
 
 export type Story = {
   id: string;
@@ -155,6 +158,54 @@ export type DashboardUser = {
   plan_id: string;
   plan_expires_at: string | null;
   onboarded: boolean;
+  suspended: boolean;
+  suspended_until: string | null;
+};
+
+/** Everything an admin sees about one person (admin_user_detail()). */
+export type UserDetail = {
+  id: string;
+  handle: string;
+  display_name: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  role: Role;
+  onboarded: boolean;
+  joined_at: string;
+  plan_id: string;
+  plan_name: string | null;
+  plan_expires_at: string | null;
+  account: {
+    email: string | null;
+    provider: string;
+    signed_up_at: string | null;
+    last_sign_in_at: string | null;
+    email_confirmed_at: string | null;
+  } | null;
+  sign_ins: { at: string; action: "login" | "logout" | "user_signedup" | string }[];
+  sign_ins_known: boolean;
+  invited_by: string | null;
+  suspension: {
+    active: boolean;
+    since: string;
+    until: string | null;
+    reason: string;
+    by: string | null;
+    lines_hidden: number;
+  } | null;
+  counts: {
+    lines_written: number;
+    stories_started: number;
+    lines_pending: number;
+    lines_hidden: number;
+    lines_visible: number;
+    votes_cast: number;
+    following: number;
+    reports_made: number;
+    reports_against: number;
+    invites_sent: number;
+  };
+  invitees: { handle: string; joined_at: string }[];
 };
 
 export type ActivityRow = {

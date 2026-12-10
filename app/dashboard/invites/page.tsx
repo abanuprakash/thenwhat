@@ -12,7 +12,7 @@ export default async function InvitesPage() {
   const [invites, ent] = await Promise.all([getMyInvites(viewer), getEntitlements()]);
   const isAdmin = viewer.profile.role === "admin";
   if (!hasFeature(ent, "invite")) {
-    return <Locked feature="Sending invites" />;
+    return <Locked feature="Sending invites" suspension={viewer.profile.suspension} />;
   }
   const slots = ent?.features.invite?.quota ?? null;
   const used = countUsedSlots(invites);

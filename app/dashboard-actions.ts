@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { canWrite, getViewer } from "@/lib/queries";
+import { canWrite, getViewer, suspensionMessage } from "@/lib/queries";
 import {
   decisionSchema,
   FEATURES,
@@ -13,6 +13,8 @@ import {
   settingsSchema,
   storyLimitsSchema,
   storyStatusSchema,
+  suspendSchema,
+  unsuspendSchema,
   userPlanSchema,
   uuid,
 } from "@/lib/schemas";
@@ -29,6 +31,7 @@ import type { Role } from "@/lib/types";
 async function requireDashboard(adminOnly = false): Promise<{ id: string; isAdmin: boolean } | { error: string }> {
   const viewer = await getViewer();
   if (!viewer || !canWrite(viewer)) return { error: "You don't have access to that." };
+  if (viewer.profile.suspension) return { error: suspensionMessage(viewer.profile.suspension) };
   const isAdmin = viewer.profile.role === "admin";
   if (adminOnly && !isAdmin) return { error: "Admins only." };
   if (!(await limit(isAdmin ? "adminPerUser" : "reviewPerUser", viewer.id))) return { error: TOO_MANY };
@@ -206,6 +209,56 @@ export async function adminSetPlan(_: FormState, formData: FormData): Promise<Fo
   if (error) return { error: friendly(error) };
   refresh();
   return { ok: `Plan saved for @${parsed.data.handle}.` };
+}
+
+// ── Suspending and lifting ──────────────────────────────────────────────
+
+/** The end of a suspension: a number of days from now, the end of a chosen day (India time), or none. */
+function suspensionEnd(length: "1" | "7" | "30" | "forever" | "date", until: string | null): string | null {
+  if (length === "forever") return null;
+  if (length === "date") return `${until}T23:59:59+05:30`;
+  return new Date(Date.now() + Number(length) * 86_400_000).toISOString();
+}
+
+export async function adminSuspend(_: FormState, formData: FormData): Promise<FormState> {
+  const gate = await requireDashboard(true);
+  if ("error" in gate) return { error: gate.error };
+  const parsed = suspendSchema.safeParse({
+    handle: formData.get("handle"),
+    reason: formData.get("reason"),
+    length: formData.get("length"),
+    until: formData.get("until"),
+    hideLines: formData.get("hideLines"),
+  });
+  if (!parsed.success) return fieldErrors(parsed.error);
+  const { handle, reason, length, until, hideLines } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_suspend_user", {
+    p_handle: handle,
+    p_reason: reason,
+    p_until: suspensionEnd(length, until),
+    p_hide_lines: hideLines,
+  });
+  if (error) return { error: friendly(error) };
+  refresh();
+  const hidden = Number(data ?? 0);
+  return { ok: `@${handle} is suspended.${hidden ? ` ${hidden} ${hidden === 1 ? "line" : "lines"} hidden.` : ""}` };
+}
+
+export async function adminUnsuspend(_: FormState, formData: FormData): Promise<FormState> {
+  const gate = await requireDashboard(true);
+  if ("error" in gate) return { error: gate.error };
+  const parsed = unsuspendSchema.safeParse({ handle: formData.get("handle"), restoreLines: formData.get("restoreLines") });
+  if (!parsed.success) return fieldErrors(parsed.error);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_unsuspend_user", {
+    p_handle: parsed.data.handle,
+    p_restore_lines: parsed.data.restoreLines,
+  });
+  if (error) return { error: friendly(error) };
+  refresh();
+  const back = Number(data ?? 0);
+  return { ok: `@${parsed.data.handle} can write again.${back ? ` ${back} ${back === 1 ? "line is" : "lines are"} back.` : ""}` };
 }
 
 export async function adminSetHidden(lineId: string, hidden: boolean): Promise<{ error?: string }> {

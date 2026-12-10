@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
-import { getViewer } from "@/lib/queries";
+import { getViewer, suspensionMessage } from "@/lib/queries";
 import { emailSchema, handleSchema, onboardingSchema, profileSchema, tourKeySchema } from "@/lib/schemas";
 import { clientIp, limit, looksLikeBot, TOO_MANY } from "@/lib/security";
 import { safeNextPath } from "@/lib/sanitize";
@@ -96,6 +96,7 @@ export async function updateProfile(_: FormState, formData: FormData): Promise<F
     bio: formData.get("bio") ?? "",
   });
   if (!parsed.success) return fieldErrors(parsed.error);
+  if (viewer.profile.suspension) return { error: suspensionMessage(viewer.profile.suspension) };
   if (!(await limit("profilePerUser", viewer.id))) return { error: TOO_MANY };
 
   const supabase = await createClient();
@@ -119,6 +120,7 @@ const MAX_UPLOAD = 4 * 1024 * 1024;
 export async function uploadAvatar(formData: FormData): Promise<{ error?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in first." };
+  if (viewer.profile.suspension) return { error: suspensionMessage(viewer.profile.suspension) };
   if (!(await limit("avatarPerUser", viewer.id))) return { error: TOO_MANY };
 
   const file = formData.get("avatar");
@@ -152,6 +154,7 @@ export async function uploadAvatar(formData: FormData): Promise<{ error?: string
 export async function applyGooglePhoto(): Promise<{ error?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in first." };
+  if (viewer.profile.suspension) return { error: suspensionMessage(viewer.profile.suspension) };
   const supabase = await createClient();
   const {
     data: { user },
@@ -168,6 +171,7 @@ export async function applyGooglePhoto(): Promise<{ error?: string }> {
 export async function removeAvatar(): Promise<{ error?: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in first." };
+  if (viewer.profile.suspension) return { error: suspensionMessage(viewer.profile.suspension) };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_avatar_url", { p_url: null });
   if (error) return { error: friendly(error) };

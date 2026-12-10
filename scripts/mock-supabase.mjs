@@ -119,6 +119,30 @@ function capacity(id) {
   return [{ children: lines.filter((c) => c.parent_id === id).length, branch_limit: settings.max_branches_per_line, depth: l.depth, max_depth: settings.max_depth, story_status: "active", is_complete: l.is_complete }];
 }
 
+// Suspensions made through the dashboard, kept in memory (user id -> details).
+const SUSPENDED = new Map();
+function syncSuspended() {
+  for (const u of dashUsers) { const s = SUSPENDED.get(u.id); u.suspended = !!s; u.suspended_until = s?.until ?? null; }
+}
+syncSuspended();
+function userDetail(handle) {
+  const i = profiles.findIndex((x) => x.handle === handle);
+  if (i < 0) return null;
+  const who = profiles[i], row = dashUsers[i], s = SUSPENDED.get(who.id);
+  const mine = lines.filter((l) => l.author_id === who.id);
+  return {
+    id: who.id, handle: who.handle, display_name: who.display_name, bio: who.bio, avatar_url: who.avatar_url, role: who.role,
+    onboarded: true, joined_at: who.created_at, plan_id: row.plan_id, plan_name: plansData.find((x) => x.id === row.plan_id)?.name ?? null, plan_expires_at: row.plan_expires_at,
+    account: { email: `${who.handle.split("_")[0]}@example.com`, provider: i ? "google" : "email", signed_up_at: who.created_at, last_sign_in_at: iso(i + 1), email_confirmed_at: who.created_at },
+    sign_ins: [{ at: iso(i + 1), action: "login" }, { at: iso(30), action: "logout" }, { at: iso(48), action: "login" }],
+    sign_ins_known: true,
+    invited_by: who.invited_by ? profiles.find((x) => x.id === who.invited_by)?.handle ?? null : null,
+    suspension: s ? { active: true, ...s } : null,
+    counts: { lines_written: mine.length, stories_started: stories.filter((x) => x.author_id === who.id).length, lines_pending: 0, lines_hidden: s?.lines_hidden ?? 0, lines_visible: mine.length - (s?.lines_hidden ?? 0), votes_cast: 12, following: 1, reports_made: 0, reports_against: 0, invites_sent: i ? 0 : 1 },
+    invitees: profiles.filter((x) => x.invited_by === who.id).map((x) => ({ handle: x.handle, display_name: x.display_name, joined_at: x.created_at })),
+  };
+}
+
 const MEM_FOLLOWS = []; const MEM_VOTES = [];
 http.createServer(async (req, res) => {
   if (process.env.MOCK_LOG) console.log(req.method, req.url.slice(0, 140));
@@ -162,6 +186,27 @@ http.createServer(async (req, res) => {
   if (p === "/rest/v1/rpc/story_poll") {
     const row = { version: 1, live_updates: settings.live_updates, poll_seconds: settings.poll_seconds };
     return send(200, (req.headers.accept ?? "").includes("vnd.pgrst.object") ? row : [row]);
+  }
+  if (p === "/rest/v1/rpc/my_profile") {
+    const me = profiles[0];
+    return send(200, { id: me.id, handle: me.handle, display_name: me.display_name, bio: me.bio, avatar_url: me.avatar_url, role: me.role, invited_by: me.invited_by, created_at: me.created_at, onboarded: me.onboarded, tours_seen: me.tours_seen, suspension: null });
+  }
+  if (p === "/rest/v1/rpc/admin_user_detail") return send(200, userDetail(JSON.parse(body || "{}").p_handle));
+  if (p === "/rest/v1/rpc/admin_suspend_user") {
+    const b = JSON.parse(body || "{}");
+    const who = profiles.find((x) => x.handle === b.p_handle);
+    if (!who || who.id === P) return send(400, { message: "You can't suspend this person", code: "P0001" });
+    SUSPENDED.set(who.id, { since: new Date().toISOString(), until: b.p_until ?? null, reason: b.p_reason, by: profiles[0].handle, lines_hidden: b.p_hide_lines ? 1 : 0 });
+    syncSuspended();
+    return send(200, b.p_hide_lines ? 1 : 0);
+  }
+  if (p === "/rest/v1/rpc/admin_unsuspend_user") {
+    const who = profiles.find((x) => x.handle === JSON.parse(body || "{}").p_handle);
+    const had = who && SUSPENDED.get(who.id);
+    if (!had) return send(400, { message: "This person isn't suspended", code: "P0001" });
+    SUSPENDED.delete(who.id);
+    syncSuspended();
+    return send(200, had.lines_hidden);
   }
   if (p === "/rest/v1/rpc/handle_available") return send(200, true);
   if (p === "/rest/v1/rpc/lines_per_hour") return send(200, 10);

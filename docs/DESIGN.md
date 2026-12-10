@@ -110,6 +110,9 @@ All in `app/globals.css` (`@layer components`) or `components/`.
 | `eyebrow` | Small uppercase section labels. |
 | `badge-gold` / `badge-muted` | Tiny status labels ("Verified author", "Finished"). |
 | `StatusPill` (`components/dashboard/ui.tsx`) | Request and story status in the dashboard. |
+| `SuspendedPill` (`components/dashboard/ui.tsx`) | A suspended account in the users list and on a person's page, with the end date if there is one. Rejected red. |
+| `SuspendForm`, `UnsuspendForm` (`components/dashboard/SuspendControls.tsx`) | Suspending and lifting on a person's page, each confirmed with `ConfirmButton`. Suspending uses `caution`. |
+| `SuspendedNotice` (`components/SuspendedNotice.tsx`) | The band under the header a suspended person sees on every page: why, and until when. `role="status"`. |
 | `StatCard`, `FilterBar`, `SelectField`, `SearchField`, `Pagination`, `Empty` | Dashboard building blocks. Use these rather than inventing new ones. |
 | `VoteControl`, `FollowButton` | Optimistic, with small motion feedback. |
 | `LimitNotice`, `Locked` | Explain why something can't be done, and what to do about it. |

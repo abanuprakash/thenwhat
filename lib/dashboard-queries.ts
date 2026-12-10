@@ -13,6 +13,7 @@ import type {
   Role,
   Settings,
   StoryStatus,
+  UserDetail,
 } from "@/lib/types";
 
 export const PAGE_SIZE = 25;
@@ -99,7 +100,7 @@ export async function getDashboardStories(viewer: NonNullable<Viewer>, f: StoryF
   return { rows: (data ?? []) as DashboardStory[], total: count ?? 0 };
 }
 
-export type UserFilter = { q: string; role: Role | "all"; page: number };
+export type UserFilter = { q: string; role: Role | "all" | "suspended"; page: number };
 
 export async function getDashboardUsers(f: UserFilter) {
   const supabase = await createClient();
@@ -108,7 +109,8 @@ export async function getDashboardUsers(f: UserFilter) {
     .select("*", { count: "estimated" })
     .order("created_at", { ascending: false })
     .range((f.page - 1) * PAGE_SIZE, f.page * PAGE_SIZE - 1);
-  if (f.role !== "all") q = q.eq("role", f.role);
+  if (f.role === "suspended") q = q.eq("suspended", true);
+  else if (f.role !== "all") q = q.eq("role", f.role);
   if (f.q) q = q.ilike("handle", `%${f.q}%`);
   const { data, count } = await q;
   return { rows: (data ?? []) as DashboardUser[], total: count ?? 0 };
@@ -125,7 +127,11 @@ export const ACTIVITY_GROUPS: Record<string, { label: string; prefix: string }> 
   plan: { label: "Plans", prefix: "plan." },
 };
 
-export async function getActivity(group: string, page: number, limit = PAGE_SIZE) {
+/**
+ * The activity log. With `personId`, everything that person did or that was done to them
+ * (including admins opening their details); otherwise the whole log without those views.
+ */
+export async function getActivity(group: string, page: number, limit = PAGE_SIZE, personId?: string) {
   const supabase = await createClient();
   let q = supabase
     .from("activity")
@@ -140,8 +146,38 @@ export async function getActivity(group: string, page: number, limit = PAGE_SIZE
     .range((page - 1) * limit, page * limit - 1);
   const prefix = ACTIVITY_GROUPS[group]?.prefix;
   if (prefix) q = q.like("action", `${prefix}%`);
+  if (personId) q = q.or(`actor_id.eq.${personId},subject_id.eq.${personId}`);
+  else q = q.neq("action", "user.viewed");
   const { data, count } = await q;
   return { rows: (data ?? []) as unknown as ActivityRow[], total: count ?? 0 };
+}
+
+/** Everything an admin sees about one person. Opening it is logged in the activity log. */
+export async function getUserDetail(handle: string): Promise<UserDetail | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_user_detail", { p_handle: handle });
+  if (error) throw error;
+  return (data as UserDetail | null) ?? null;
+}
+
+/** A person's most recent lines, including pending and hidden ones (admins can see those). */
+export async function getUserLines(userId: string, limit = 8) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("lines")
+    .select("id, text, status, hidden, created_at, parent_id, story:stories!lines_story_id_fkey(title, slug)")
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as unknown as {
+    id: string;
+    text: string;
+    status: "published" | "pending" | "rejected";
+    hidden: boolean;
+    created_at: string;
+    parent_id: string | null;
+    story: { title: string; slug: string } | null;
+  }[];
 }
 
 /** Lines and edits waiting for approval in stories this person can see (RLS decides which). */

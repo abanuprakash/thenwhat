@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Footer } from "@/components/Footer";
 import { SetupNotice } from "@/components/SetupNotice";
 import { VercelInsights } from "@/components/VercelInsights";
+import { SuspendedNotice } from "@/components/SuspendedNotice";
 import { ConnectionNotice } from "@/components/ConnectionNotice";
 import { Toaster } from "@/components/Toast";
 import { TourHost } from "@/components/Tour";
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to content
         </a>
         <Header viewer={viewer} />
+        {viewer?.profile.suspension && <SuspendedNotice suspension={viewer.profile.suspension} />}
         <ConnectionNotice />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{isConfigured ? children : <SetupNotice />}</main>
         <Footer />
